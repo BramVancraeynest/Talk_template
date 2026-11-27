@@ -1,0 +1,1480 @@
+\tikzstyle{obj1}=[black, line width = 0.7pt, line join=round, line cap=round]
+\tikzstyle{obj2}=[BrickRed, line width = 0.7pt, line join=round, line cap=round]
+\tikzstyle{obj3}=[BlueViolet!80, line width = .7pt, line join=round, line cap=round]
+\tikzset{wiggly/.style={decorate, decoration={snake, segment length=3.1pt, amplitude=1.pt}}}
+\tikzset{mpstensor/.style={obj1, draw, circle, fill=purple, minimum size={.3*\l*1cm}, inner sep=0pt}}
+\tikzset{mpotensor/.style={obj1, draw, rectangle, fill=gray!30, minimum size={.26*\l*1cm}, inner sep=0pt, rounded corners={.04*\l*1cm}}}
+\tikzset{mpospace/.style={rectangle, minimum size={.26*\l*1cm}, inner sep=0pt}}
+
+\newcommand{\middleCoo}[3]{
+    \path (#1) --coordinate[pos=0.5](#3) (#2);
+}
+
+\tikzset{->-/.style={decoration={
+        markings,
+        mark=at position #1 with {\arrow{Triangle[width=3pt, length=3pt]}}},postaction={decorate}}}
+
+\tikzset{-<-/.style={decoration={
+        markings,
+        mark=at position #1 with {\arrowreversed{Triangle[width=3pt, length=3pt]}}}}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \Roadmap{v}: the three messages as stations along an arrow, each with its picture
+% v = 1, 2, 3: number of stations shown (the bounding box is fixed)
+\newcommand\Roadmap[2][0]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)},
+	station/.style={obj1, draw, circle, fill=UGentBlue, text=white, inner sep=0pt, minimum size={.9*\l*1cm}}
+	]
+	
+	\def\l{.5}
+    \def\h{#1}    % station to highlight, 0 = none
+	\def\v{#2}
+	\def\d{8.5}    % distance between the stations
+
+    \clip (-.1*\d*\l,-2) rectangle (3.1*\d*\l,3.5);
+    
+	% Fixed bounding box, so that all versions have the same size
+	\path ({-.2*\l},{-2.9*\l}) rectangle ({(3*\d+.6)*\l},{7.3*\l});
+	
+	% The road
+	\draw[obj1, -{Latex}] (0,0) -- ({3*\d*\l},0);
+	
+	% Stations: picture above, number on the arrow, message below
+	\foreach \k/\fig/\msg in {1/{\DiamondUnitCell}/\partI, 2/{\entangledpair{0}}/\partII, 3/{\PEPS{0}}/\partIII} {
+        \ifnum\k>\v \else
+			% faded, unless this is the highlighted station (or none is highlighted)
+			\pgfmathsetmacro\o{(\h==0 || \h==\k) ? 1 : .2}
+			\begin{scope}[transparency group, opacity=\o]
+				\node at ({(\k-.5)*\d*\l},{4*\l}) {\fig};
+				\node[station] at ({(\k-.5)*\d*\l},0) {\k};
+				\node[below, text width={3.6cm}, align=flush center] at ({(\k-.5)*\d*\l},{-.6*\l}) {\msg};
+			\end{scope}
+		\fi
+	}
+	
+\end{tikzpicture}}
+\newcommand\barmagnet[4]{%
+	\begin{scope}
+		\clip[rounded corners={.25*#1*\l*1cm}] ({-#1*\l},{-#2*\l}) rectangle ({#1*\l},{#2*\l});
+		\fill[#3] ({-#1*\l},0) rectangle ({#1*\l},{#2*\l});
+		\fill[#4] ({-#1*\l},{-#2*\l}) rectangle ({#1*\l},0);
+	\end{scope}
+	\draw[obj1, rounded corners={.25*#1*\l*1cm}] ({-#1*\l},{-#2*\l}) rectangle ({#1*\l},{#2*\l});
+	\draw[obj1] ({-#1*\l},0) -- ({#1*\l},0);}
+
+% \BarMagnet: a bar magnet, lying slightly tilted, south pole left
+\newcommand\BarMagnet{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.8}
+	\def\w{.8}      % half-width
+	\def\h{1.45}    % half-length
+	
+	\begin{scope}[rotate=-70]
+		\barmagnet{\w}{\h}{red}{UGentBlue}
+		\node[white, rotate=20] at (0,{.55*\h*\l}) {N};
+		\node[white, rotate=20] at (0,{-.55*\h*\l}) {S};
+	\end{scope}
+	
+\end{tikzpicture}}
+
+\newcommand\FerroFade[1]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.6}
+	\def\v{#1}
+	\def\tc{6}     % Tc lies between magnet \tc-1 and magnet \tc
+	\def\R{.36}    % outer radius of the horseshoe
+	\def\r{.12}    % inner radius of the horseshoe
+	\def\h{.55}    % length of the legs
+	\def\t{.18}    % length of the white pole tips
+	
+	% Outline of a chubby horseshoe magnet, opening downwards, with rounded feet
+	\def\horseshoe{[rounded corners={.07*\l*1cm}] ({-\R*\l},{-\h*\l}) -- ({-\R*\l},0) arc[start angle=180, end angle=0, radius={\R*\l}]
+		-- ({\R*\l},{-\h*\l}) -- ({\r*\l},{-\h*\l}) -- ({\r*\l},0) arc[start angle=0, end angle=180, radius={\r*\l}]
+		-- ({-\r*\l},{-\h*\l}) -- cycle}
+	
+	% Horseshoe magnets fading out in equal steps up to Tc, grey above Tc
+	\foreach \k in {0,...,9} {
+		\pgfmathsetmacro\m{max(1-\k/\tc,0)}
+		\begin{scope}[shift={({(\k+.5)*\l},{1.2*\l})}]
+			\begin{scope}
+				\clip \horseshoe;
+				\fill[gray!30] ({-\R*\l},{-\h*\l}) rectangle ({\R*\l},{\R*\l});
+				\fill[red, fill opacity=\m] ({-\R*\l},{-\h*\l}) rectangle (0,{\R*\l});
+				\fill[UGentBlue, fill opacity=\m] (0,{-\h*\l}) rectangle ({\R*\l},{\R*\l});
+				\fill[white] ({-\R*\l},{-\h*\l}) rectangle ({\R*\l},{(\t-\h)*\l});
+			\end{scope}
+			\draw[obj1] \horseshoe;
+			\draw[obj1] ({-\R*\l},{(\t-\h)*\l}) -- ({-\r*\l},{(\t-\h)*\l});
+			\draw[obj1] ({\r*\l},{(\t-\h)*\l}) -- ({\R*\l},{(\t-\h)*\l});
+			% little shine on the arch
+			\draw[white, line width=1pt, line cap=round] (145:{.24*\l}) arc[start angle=145, end angle=110, radius={.24*\l}];
+		\end{scope}
+	}
+	
+	% Temperature axis
+	\draw[obj1, -{Latex}] (0,0) -- ({10.5*\l},0) node[right] {$T$};
+	\draw[obj1] ({\tc*\l},{-.15*\l}) -- ({\tc*\l},{.15*\l}) node[below=4pt] {$T_c$};
+	
+	\ifnum\v>0
+		\node[below=4pt] at ({\tc/2*\l},{.15*\l}) {ferro};
+		\node[below=4pt] at ({(\tc+10)/2*\l},{.15*\l}) {para};
+	\fi
+	
+\end{tikzpicture}}
+\newcommand\FerroFadeBars[1]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.677}
+	\def\v{#1}
+	\def\tc{5}      % Tc lies between magnet \tc-1 and magnet \tc
+	\def\w{.3}      % half-width and half-length of a magnet (same shape as \BarMagnet)
+	\def\h{.55}
+	\colorlet{dead}{gray!30}
+	
+	% Bar magnets, from full colour to grey in equal steps up to Tc
+	\foreach \k in {0,...,9} {
+		\pgfmathtruncatemacro\p{100*max(1-\k/\tc,0)}
+        % \pgfmathtruncatemacro\p{100*max(1-(\k/\tc)^1.5,0)^(1/3)}
+		\begin{scope}[shift={({(\k+.5)*\l},{1.2*\l})}]
+			\barmagnet{\w}{\h}{red!\p!dead}{UGentBlue!\p!dead}
+		\end{scope}
+	}
+	
+	% Temperature axis
+	\draw[obj1, -{Latex}] (0,0) -- ({10.5*\l},0) node[right] {$T$};
+	\draw[obj1] ({\tc*\l},{-.15*\l}) -- ({\tc*\l},{.15*\l}) node[below=4pt] {$T_c$};
+	
+	\ifnum\v>0
+		\node[below=4pt] at ({\tc/2*\l},{.15*\l}) {ferro};
+		\node[below=4pt] at ({(\tc+10)/2*\l},{.15*\l}) {para};
+	\fi
+	
+\end{tikzpicture}}
+\newcommand{\magnet}[3]{\tikz[baseline=-0.55ex]{%
+  \def\s{0.6em}
+  \path (-0.65*\s,0) (0.65*\s,0);
+  \begin{scope}[rotate=#1-90]
+    \fill[#2] (-0.45*\s,0) -- (0,\s)  -- (0.45*\s,0) -- cycle;
+    \fill[#3] (-0.45*\s,0) -- (0,-\s) -- (0.45*\s,0) -- cycle;
+    \draw[obj1, line join=round] (0,\s) -- (0.45*\s,0) -- (0,-\s) -- (-0.45*\s,0) -- cycle;
+  \end{scope}}}
+\newcommand{\spinup}{\magnet{90}{red}{UGentBlue}}
+\newcommand{\spindown}{\magnet{-90}{red}{UGentBlue}}
+\newcommand{\spinleft}{\magnet{0}{red}{UGentBlue}}
+\newcommand{\spinright}{\magnet{180}{red}{UGentBlue}}
+\newcommand{\spinsuper}{\magnet{90}{red!50!UGentBlue}{purple}}
+
+\newcommand\Water{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.27}       % cm per Angstrom (as in \IceLattice)
+	\def\ro{.3}       % radius of O (Angstrom)
+	\def\rh{.14}      % radius of H (Angstrom)
+	\def\d{.96}       % O-H distance (Angstrom)
+	\def\hoh{104.5}   % angle H-O-H (degrees)
+	
+	\begin{scope}[
+		x={(\l*1cm,0)},
+		y={(0,\l*1cm)},
+		oxygen/.style={obj1, fill=gray!30},
+		hydrogen/.style={obj1, fill=white},
+        hbond/.style={obj1, black!30, densely dotted}
+		]
+		
+		% \W(x,y,a): water molecule with its O at (x,y); the bisector of H-O-H points in direction a (degrees)
+		\def\W(##1,##2,##3){%
+			\draw[obj1] (##3+\hoh/2:\d) ++(##1,##2) -- (##1,##2) -- ++(##3-\hoh/2:\d);
+			\filldraw[oxygen] (##1,##2) circle (\ro);
+			\filldraw[hydrogen] (##1,##2) ++(##3+\hoh/2:\d) circle (\rh);
+			\filldraw[hydrogen] (##1,##2) ++(##3-\hoh/2:\d) circle (\rh);}
+		
+		% Hydrogen bonds (from an H to an O of another molecule)
+		
+		% Molecules
+		\W(6.16,-3.44,124)
+		\W(1.92,4.60,68)
+		\W(-3.05,-2.87,302)
+		\W(-1.37,-4.63,60)
+		\W(1.15,2.43,311)
+		\W(4.37,5.15,114)
+		\W(-0.49,4.19,134)
+		\W(-2.21,6.07,195)
+		\W(4.44,-1.51,121)
+		\W(-6.36,-5.15,72)
+		\W(0.35,0.03,248)
+		\W(3.63,2.92,315)
+		\W(6.12,3.28,203)
+		\W(2.89,-6.14,306)
+		\W(-4.64,5.69,316)
+		\W(3.73,-3.62,72)
+		\W(1.24,-4.11,314)
+		\W(1.95,-1.87,128)
+		\W(-6.43,0.90,76)
+		\W(5.29,-5.60,69)
+		\W(-3.77,-4.84,314)
+		\W(-0.51,-2.36,257)
+		\W(-5.55,3.35,259)
+		\W(-1.31,1.91,65)
+		\W(-3.06,3.79,127)
+		\W(-2.17,-0.57,259)
+		\W(-3.91,1.40,314)
+		\W(7.00,-1.13,257)
+		\W(5.40,0.86,251)
+		\W(-4.74,-1.07,247)
+		\W(2.82,0.54,248)
+	\end{scope}
+	
+\end{tikzpicture}}
+
+% \IceLattice: ice Ih seen from above, only the oxygen atoms with grey O-O bonds
+\newcommand\IceLattice{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.27}       % cm per Angstrom
+	\def\a{4.5181}    % lattice constants (Angstrom)
+	\def\c{7.3560}
+	\def\z{.0625}     % position parameter of O
+	\def\ro{.3}       % radius of O (Angstrom)
+	\def\az{0}       % azimuth and elevation of the viewpoint
+	\def\el{72}       % (the atoms below are listed from back to front for this view)
+	
+	% Atoms and bonds. In this view no bond passes in front of an atom, so every bond goes on
+	% the layer bonds, behind all atoms, and only the atoms need the back-to-front order.
+	\pgfdeclarelayer{bonds}
+	\pgfsetlayers{bonds,main}
+	\def\O(##1){\filldraw[oxygen] (##1) circle ({\ro*\l*1cm});}
+	\def\bond(##1)(##2){\begin{pgfonlayer}{bonds}\draw[oo] (##1) -- (##2);\end{pgfonlayer}}
+	
+	\begin{scope}[
+		x={({\a*cos(\az)*\l*1cm},{-\a*sin(\az)*sin(\el)*\l*1cm})},
+		y={({-\a*(cos(\az)+sqrt(3)*sin(\az))/2*\l*1cm},{\a*(sin(\az)-sqrt(3)*cos(\az))/2*sin(\el)*\l*1cm})},
+		z={(0,{\c*cos(\el)*\l*1cm})},
+		halo/.style={preaction={draw, white, solid, line width=2pt}},
+		oxygen/.style={obj1, fill=gray!30},
+		oo/.style={obj1, gray!50, halo, shorten <={\ro*\l*1cm}, shorten >={\ro*\l*1cm}}
+		]
+		
+		
+		\O(-4/3,-5/3,-\z)
+		\O(-1/3,-5/3,-\z)
+		\bond(-5/3,-4/3,\z)(-4/3,-5/3,-\z)
+		\bond(-4/3,-5/3,-\z)(-2/3,-4/3,\z)
+		\bond(-2/3,-4/3,\z)(-1/3,-5/3,-\z)
+		\bond(1/3,-4/3,\z)(-1/3,-5/3,-\z)
+		\O(-4/3,-2/3,-\z)
+		\O(-1/3,-2/3,-\z)
+		\O(2/3,-2/3,-\z)
+		\bond(-5/3,-4/3,\z)(-4/3,-2/3,-\z)
+		\bond(-1/3,-2/3,-\z)(-2/3,-4/3,\z)
+		\bond(2/3,-2/3,-\z)(1/3,-4/3,\z)
+		\O(-5/3,-4/3,\z)
+		\O(-2/3,-4/3,\z)
+		\O(1/3,-4/3,\z)
+		\bond(-5/3,-1/3,\z)(-4/3,-2/3,-\z)
+		\bond(-4/3,-2/3,-\z)(-2/3,-1/3,\z)
+		\bond(-2/3,-1/3,\z)(-1/3,-2/3,-\z)
+		\bond(-1/3,-2/3,-\z)(1/3,-1/3,\z)
+		\bond(1/3,-1/3,\z)(2/3,-2/3,-\z)
+		\bond(4/3,-1/3,\z)(2/3,-2/3,-\z)
+		\O(-4/3,1/3,-\z)
+		\O(-1/3,1/3,-\z)
+		\O(2/3,1/3,-\z)
+		\O(5/3,1/3,-\z)
+		\bond(-4/3,1/3,-\z)(-5/3,-1/3,\z)
+		\bond(-1/3,1/3,-\z)(-2/3,-1/3,\z)
+		\bond(1/3,-1/3,\z)(2/3,1/3,-\z)
+		\bond(4/3,-1/3,\z)(5/3,1/3,-\z)
+		\O(-5/3,-1/3,\z)
+		\O(-2/3,-1/3,\z)
+		\O(1/3,-1/3,\z)
+		\O(4/3,-1/3,\z)
+		\bond(-4/3,1/3,-\z)(-2/3,2/3,\z)
+		\bond(-2/3,2/3,\z)(-1/3,1/3,-\z)
+		\bond(1/3,2/3,\z)(-1/3,1/3,-\z)
+		\bond(2/3,1/3,-\z)(1/3,2/3,\z)
+		\bond(2/3,1/3,-\z)(4/3,2/3,\z)
+		\bond(5/3,1/3,-\z)(4/3,2/3,\z)
+		\O(-1/3,4/3,-\z)
+		\O(2/3,4/3,-\z)
+		\O(5/3,4/3,-\z)
+		\bond(-1/3,4/3,-\z)(-2/3,2/3,\z)
+		\bond(1/3,2/3,\z)(2/3,4/3,-\z)
+		\bond(4/3,2/3,\z)(5/3,4/3,-\z)
+		\O(-2/3,2/3,\z)
+		\O(1/3,2/3,\z)
+		\O(4/3,2/3,\z)
+		\bond(1/3,5/3,\z)(-1/3,4/3,-\z)
+		\bond(2/3,4/3,-\z)(1/3,5/3,\z)
+		\bond(2/3,4/3,-\z)(4/3,5/3,\z)
+		\bond(4/3,5/3,\z)(5/3,4/3,-\z)
+		\O(1/3,5/3,\z)
+		\O(4/3,5/3,\z)
+		
+		
+	\end{scope}
+	
+\end{tikzpicture}}
+
+% \IceLatticeH: ice Ih seen from above, with the hydrogen atoms (one configuration obeying
+% the ice rules) on the grey O-O network
+\newcommand\IceLatticeH{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.27}       % cm per Angstrom
+	\def\a{4.5181}    % lattice constants (Angstrom)
+	\def\c{7.3560}
+	\def\z{.0625}     % position parameter of O
+	\def\t{.36}       % O-H distance / O-O distance (1.00 / 2.76)
+	\def\ro{.3}       % radius of O (Angstrom)
+	\def\rh{.14}      % radius of H (Angstrom)
+	\def\az{0}       % azimuth and elevation of the viewpoint
+	\def\el{72}       % (the atoms below are listed from back to front for this view)
+	
+	% Atoms and bonds. In this view no bond passes in front of an atom, so every line goes on
+	% the layer bonds, behind all atoms: no halo can bite into an atom, and only the atoms
+	% need the back-to-front order.
+	\pgfdeclarelayer{bonds}
+	\pgfsetlayers{bonds,main}
+	\def\O(##1){\filldraw[oxygen] (##1) circle ({\ro*\l*1cm});}
+	\def\H(##1)(##2){\filldraw[hydrogen] ($(##1)!\t!(##2)$) circle ({\rh*\l*1cm});}
+	% bond from O to O: a grey line of the hexagonal network with the O-H of the first O
+	% (the donor of the H) on top of it
+	\def\bond(##1)(##2){%
+		\begin{pgfonlayer}{bonds}
+			\draw[lattice] (##1) -- (##2);
+			\draw[covalent] (##1) -- ($(##1)!\t!(##2)$);
+		\end{pgfonlayer}
+		\H(##1)(##2)}
+	% bond to an O outside the picture (also up or down): only the O-H of a molecule inside
+	\def\dangling(##1)(##2){%
+		\begin{pgfonlayer}{bonds}\draw[covalent] (##1) -- ($(##1)!\t!(##2)$);\end{pgfonlayer}
+		\H(##1)(##2)}
+	
+	\begin{scope}[
+		x={({\a*cos(\az)*\l*1cm},{-\a*sin(\az)*sin(\el)*\l*1cm})},
+		y={({-\a*(cos(\az)+sqrt(3)*sin(\az))/2*\l*1cm},{\a*(sin(\az)-sqrt(3)*cos(\az))/2*sin(\el)*\l*1cm})},
+		z={(0,{\c*cos(\el)*\l*1cm})},
+		halo/.style={preaction={draw, white, solid, line width=2pt}},
+		oxygen/.style={obj1, fill=gray!30},
+		hydrogen/.style={obj1, fill=white},
+		covalent/.style={obj1, halo, shorten <={\ro*\l*1cm}, shorten >={\rh*\l*1cm}},
+		lattice/.style={obj1, gray!50}
+		]
+		
+		
+		\dangling(-1/3,-5/3,-\z)(-1/3,-5/3,-1/2+\z)
+		\O(-4/3,-5/3,-\z)
+		\O(-1/3,-5/3,-\z)
+		\dangling(-4/3,-5/3,-\z)(-5/3,-7/3,\z)
+		\dangling(-1/3,-5/3,-\z)(-2/3,-7/3,\z)
+		\bond(-5/3,-4/3,\z)(-4/3,-5/3,-\z)
+		\bond(-4/3,-5/3,-\z)(-2/3,-4/3,\z)
+		\bond(-2/3,-4/3,\z)(-1/3,-5/3,-\z)
+		\bond(1/3,-4/3,\z)(-1/3,-5/3,-\z)
+		\dangling(-4/3,-2/3,-\z)(-4/3,-2/3,-1/2+\z)
+		\dangling(2/3,-2/3,-\z)(2/3,-2/3,-1/2+\z)
+		\dangling(1/3,-4/3,\z)(2/3,-5/3,-\z)
+		\O(-4/3,-2/3,-\z)
+		\O(-1/3,-2/3,-\z)
+		\O(2/3,-2/3,-\z)
+		\bond(-5/3,-4/3,\z)(-4/3,-2/3,-\z)
+		\bond(-1/3,-2/3,-\z)(-2/3,-4/3,\z)
+		\bond(2/3,-2/3,-\z)(1/3,-4/3,\z)
+		\O(-5/3,-4/3,\z)
+		\O(-2/3,-4/3,\z)
+		\O(1/3,-4/3,\z)
+		\dangling(-2/3,-4/3,\z)(-2/3,-4/3,1/2-\z)
+		\bond(-5/3,-1/3,\z)(-4/3,-2/3,-\z)
+		\bond(-4/3,-2/3,-\z)(-2/3,-1/3,\z)
+		\bond(-2/3,-1/3,\z)(-1/3,-2/3,-\z)
+		\bond(-1/3,-2/3,-\z)(1/3,-1/3,\z)
+		\bond(1/3,-1/3,\z)(2/3,-2/3,-\z)
+		\bond(4/3,-1/3,\z)(2/3,-2/3,-\z)
+		\dangling(-1/3,1/3,-\z)(-1/3,1/3,-1/2+\z)
+		\dangling(-5/3,-1/3,\z)(-7/3,-2/3,-\z)
+		\O(-4/3,1/3,-\z)
+		\O(-1/3,1/3,-\z)
+		\O(2/3,1/3,-\z)
+		\O(5/3,1/3,-\z)
+		\bond(-4/3,1/3,-\z)(-5/3,-1/3,\z)
+		\bond(-1/3,1/3,-\z)(-2/3,-1/3,\z)
+		\bond(1/3,-1/3,\z)(2/3,1/3,-\z)
+		\bond(4/3,-1/3,\z)(5/3,1/3,-\z)
+		\O(-5/3,-1/3,\z)
+		\O(-2/3,-1/3,\z)
+		\O(1/3,-1/3,\z)
+		\O(4/3,-1/3,\z)
+		\dangling(5/3,1/3,-\z)(7/3,2/3,\z)
+		\dangling(-2/3,-1/3,\z)(-2/3,-1/3,1/2-\z)
+		\bond(-4/3,1/3,-\z)(-2/3,2/3,\z)
+		\bond(-2/3,2/3,\z)(-1/3,1/3,-\z)
+		\bond(1/3,2/3,\z)(-1/3,1/3,-\z)
+		\bond(2/3,1/3,-\z)(1/3,2/3,\z)
+		\bond(2/3,1/3,-\z)(4/3,2/3,\z)
+		\bond(5/3,1/3,-\z)(4/3,2/3,\z)
+		\dangling(-1/3,4/3,-\z)(-1/3,4/3,-1/2+\z)
+		\dangling(5/3,4/3,-\z)(5/3,4/3,-1/2+\z)
+		\O(-1/3,4/3,-\z)
+		\O(2/3,4/3,-\z)
+		\O(5/3,4/3,-\z)
+		\bond(-1/3,4/3,-\z)(-2/3,2/3,\z)
+		\bond(1/3,2/3,\z)(2/3,4/3,-\z)
+		\bond(4/3,2/3,\z)(5/3,4/3,-\z)
+		\O(-2/3,2/3,\z)
+		\O(1/3,2/3,\z)
+		\O(4/3,2/3,\z)
+		\dangling(5/3,4/3,-\z)(7/3,5/3,\z)
+		\dangling(-2/3,2/3,\z)(-2/3,2/3,1/2-\z)
+		\dangling(4/3,2/3,\z)(4/3,2/3,1/2-\z)
+		\bond(1/3,5/3,\z)(-1/3,4/3,-\z)
+		\bond(2/3,4/3,-\z)(1/3,5/3,\z)
+		\bond(2/3,4/3,-\z)(4/3,5/3,\z)
+		\bond(4/3,5/3,\z)(5/3,4/3,-\z)
+		\dangling(4/3,5/3,\z)(5/3,7/3,-\z)
+		\O(1/3,5/3,\z)
+		\O(4/3,5/3,\z)
+		\dangling(1/3,5/3,\z)(1/3,5/3,1/2-\z)
+		
+		
+	\end{scope}
+	
+\end{tikzpicture}}
+
+\newcommand{\DiamondUnitCell}{
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.4}
+	\def\r{.25} % radius of the atoms
+	\def\a{32}   % azimuth
+	\def\e{12}   % elevation
+	
+	% Conventional cubic cell of side 4. Edges, atoms and bonds are listed from back to front
+	% for this view, every bond before its own atoms (keeps its halo off their outlines);
+	% after a change of \a or \e the order has to be redone.
+	\begin{scope}[
+		x={({cos(\a)*\l*1cm},{-sin(\a)*sin(\e)*\l*1cm})},
+		y={({sin(\a)*\l*1cm},{cos(\a)*sin(\e)*\l*1cm})},
+		z={(0,{cos(\e)*\l*1cm})},
+		halo/.style={preaction={draw, white, solid, line width=2pt}},
+		edge/.style={obj1, gray!50, halo},
+		atom/.style={obj1, fill=gray!30},
+		bond/.style={obj1, halo, shorten <={\r*\l*1cm}, shorten >={\r*\l*1cm}}
+		]
+		
+		% Edges that pass in front of nothing; the other edges follow at their depth
+		\foreach \p/\q in {{0,4,0}/{0,4,4}, {0,4,0}/{4,4,0}, {0,0,0}/{0,4,0}, {0,4,4}/{4,4,4}, {4,4,0}/{4,4,4}, {0,0,4}/{0,4,4}, {4,0,0}/{4,4,0}, {0,0,0}/{0,0,4}, {0,0,0}/{4,0,0}, {4,0,4}/{4,4,4}} {
+			\draw[edge] (\p) -- (\q);
+		}
+		
+		\filldraw[atom] (0,4,0) circle ({\r*\l*1cm});
+		\draw[bond] (1,3,3) -- (0,4,4);
+		\filldraw[atom] (0,4,4) circle ({\r*\l*1cm});
+		\draw[bond] (1,3,3) -- (2,4,2);
+		\draw[bond] (3,3,1) -- (2,4,2);
+		\filldraw[atom] (2,4,2) circle ({\r*\l*1cm});
+		\draw[bond] (1,3,3) -- (0,2,2);
+		\draw[bond] (3,3,1) -- (4,4,0);
+		\filldraw[atom] (4,4,0) circle ({\r*\l*1cm});
+		\draw[bond] (3,3,1) -- (2,2,0);
+		\draw[bond] (1,1,1) -- (0,2,2);
+		\filldraw[atom] (0,2,2) circle ({\r*\l*1cm});
+		\draw[bond] (1,3,3) -- (2,2,4);
+		\filldraw[atom] (1,3,3) circle ({\r*\l*1cm});
+		\filldraw[atom] (4,4,4) circle ({\r*\l*1cm});
+		\draw[bond] (1,1,1) -- (2,2,0);
+		\filldraw[atom] (2,2,0) circle ({\r*\l*1cm});
+		\draw[bond] (1,1,1) -- (0,0,0);
+		\filldraw[atom] (0,0,0) circle ({\r*\l*1cm});
+		\draw[bond] (3,3,1) -- (4,2,2);
+		\filldraw[atom] (3,3,1) circle ({\r*\l*1cm});
+		\draw[bond] (1,1,1) -- (2,0,2);
+		\filldraw[atom] (1,1,1) circle ({\r*\l*1cm});
+		\draw[bond] (3,1,3) -- (2,2,4);
+		\draw[edge] (0,0,4) -- (4,0,4);
+		\filldraw[atom] (2,2,4) circle ({\r*\l*1cm});
+		\filldraw[atom] (0,0,4) circle ({\r*\l*1cm});
+		\draw[bond] (3,1,3) -- (4,2,2);
+		\filldraw[atom] (4,2,2) circle ({\r*\l*1cm});
+		\draw[bond] (3,1,3) -- (2,0,2);
+		\filldraw[atom] (2,0,2) circle ({\r*\l*1cm});
+		\draw[bond] (3,1,3) -- (4,0,4);
+		\filldraw[atom] (3,1,3) circle ({\r*\l*1cm});
+		\draw[edge] (4,0,0) -- (4,0,4);
+		\filldraw[atom] (4,0,0) circle ({\r*\l*1cm});
+		\filldraw[atom] (4,0,4) circle ({\r*\l*1cm});
+		
+	\end{scope}
+	
+\end{tikzpicture}
+}
+
+% \newcommand{\CalciteUnitCell}{
+% \begin{tikzpicture}[
+% 	baseline={(current bounding box.center)}
+% 	]
+	
+% 	\def\l{.3}
+% 	\def\rca{.35}  % radius of Ca
+% 	\def\rc{.15}   % radius of C
+% 	\def\ro{.22}   % radius of O
+% 	\def\a{10}     % azimuth
+% 	\def\e{12}     % elevation
+	
+% 	% Calcite (R-3c) in a hexagonal prism of three hexagonal cells, lower half (0 <= z <= c/2), c-axis vertical.
+% 	% a = 4.99, c = 17.06 Angstrom, drawn with 4 units per a.
+% 	% Ca (grey), C (black) and O (white); every CO3 group is a flat triangle perpendicular to c.
+% 	% Edges, atoms and bonds are listed from back to front for this view, every bond before its own atoms;
+% 	% after a change of \a or \e the order has to be redone.
+% 	\begin{scope}[
+% 		x={({cos(\a)*\l*1cm},{-sin(\a)*sin(\e)*\l*1cm})},
+% 		y={({sin(\a)*\l*1cm},{cos(\a)*sin(\e)*\l*1cm})},
+% 		z={(0,{cos(\e)*\l*1cm})},
+% 		halo/.style={preaction={draw, white, solid, line width=2pt}},
+% 		edge/.style={obj1, gray!50, halo},
+% 		ca/.style={obj1, fill=gray!30},
+% 		carbon/.style={obj1, fill=black},
+% 		oxygen/.style={obj1, fill=white},
+% 		bond/.style={obj1, halo, shorten <={\rc*\l*1cm}, shorten >={\ro*\l*1cm}}
+% 		]
+		
+% 		% Edges that pass in front of nothing; the other edges follow at their depth
+% 		\foreach \p/\q in {{2.00,3.46,0.00}/{-2.00,3.46,0.00}, {-2.00,3.46,0.00}/{-4.00,0.00,0.00}, {2.00,3.46,6.84}/{-2.00,3.46,6.84}, {4.00,0.00,0.00}/{2.00,3.46,0.00}, {-2.00,3.46,6.84}/{-4.00,0.00,6.84}, {4.00,0.00,6.84}/{2.00,3.46,6.84}, {-4.00,0.00,0.00}/{-2.00,-3.46,0.00}, {2.00,-3.46,0.00}/{4.00,0.00,0.00}, {-4.00,0.00,6.84}/{-2.00,-3.46,6.84}, {-2.00,-3.46,0.00}/{2.00,-3.46,0.00}} {
+% 			\draw[edge] (\p) -- (\q);
+% 		}
+		
+% 		\draw[bond] (-2.00,3.46,3.42) -- (-2.51,4.35,3.42);
+% 		\filldraw[oxygen] (-2.51,4.35,3.42) circle ({\ro*\l*1cm});
+% 		\draw[edge] (-2.00,3.46,0.00) -- (-2.00,3.46,6.84);
+% 		\filldraw[ca] (-2.00,3.46,0.00) circle ({\rca*\l*1cm});
+% 		\draw[bond] (-2.00,3.46,3.42) -- (-0.97,3.46,3.42);
+% 		\filldraw[oxygen] (-0.97,3.46,3.42) circle ({\ro*\l*1cm});
+% 		\draw[bond] (2.00,3.46,3.42) -- (1.49,4.35,3.42);
+% 		\filldraw[oxygen] (1.49,4.35,3.42) circle ({\ro*\l*1cm});
+% 		\draw[edge] (2.00,3.46,0.00) -- (2.00,3.46,6.84);
+% 		\draw[edge] (2.00,-3.46,6.84) -- (4.00,0.00,6.84);
+% 		\filldraw[ca] (2.00,3.46,0.00) circle ({\rca*\l*1cm});
+% 		\draw[bond] (-2.00,3.46,3.42) -- (-2.51,2.57,3.42);
+% 		\filldraw[carbon] (-2.00,3.46,3.42) circle ({\rc*\l*1cm});
+% 		\filldraw[ca] (-2.00,3.46,6.84) circle ({\rca*\l*1cm});
+% 		\draw[bond] (2.00,3.46,3.42) -- (3.03,3.46,3.42);
+% 		\filldraw[oxygen] (-2.51,2.57,3.42) circle ({\ro*\l*1cm});
+% 		\filldraw[oxygen] (3.03,3.46,3.42) circle ({\ro*\l*1cm});
+% 		\draw[bond] (2.00,3.46,3.42) -- (1.49,2.57,3.42);
+% 		\filldraw[carbon] (2.00,3.46,3.42) circle ({\rc*\l*1cm});
+% 		\filldraw[ca] (0.00,2.31,2.28) circle ({\rca*\l*1cm});
+% 		\draw[bond] (-2.00,1.15,1.14) -- (-1.49,2.04,1.14);
+% 		\filldraw[oxygen] (-1.49,2.04,1.14) circle ({\ro*\l*1cm});
+% 		\filldraw[ca] (2.00,3.46,6.84) circle ({\rca*\l*1cm});
+% 		\filldraw[oxygen] (1.49,2.57,3.42) circle ({\ro*\l*1cm});
+% 		\draw[bond] (0.00,2.31,5.70) -- (0.51,3.20,5.70);
+% 		\filldraw[oxygen] (0.51,3.20,5.70) circle ({\ro*\l*1cm});
+% 		\draw[bond] (-2.00,1.15,1.14) -- (-3.03,1.15,1.14);
+% 		\filldraw[oxygen] (-3.03,1.15,1.14) circle ({\ro*\l*1cm});
+% 		\draw[bond] (0.00,2.31,5.70) -- (-1.03,2.31,5.70);
+% 		\filldraw[oxygen] (-1.03,2.31,5.70) circle ({\ro*\l*1cm});
+% 		\draw[bond] (2.00,1.15,1.14) -- (2.51,2.04,1.14);
+% 		\filldraw[oxygen] (2.51,2.04,1.14) circle ({\ro*\l*1cm});
+% 		\draw[bond] (-2.00,1.15,1.14) -- (-1.49,0.26,1.14);
+% 		\filldraw[carbon] (-2.00,1.15,1.14) circle ({\rc*\l*1cm});
+% 		\draw[bond] (2.00,1.15,1.14) -- (0.97,1.15,1.14);
+% 		\filldraw[oxygen] (0.97,1.15,1.14) circle ({\ro*\l*1cm});
+% 		\draw[bond] (0.00,2.31,5.70) -- (0.51,1.42,5.70);
+% 		\filldraw[carbon] (0.00,2.31,5.70) circle ({\rc*\l*1cm});
+% 		\filldraw[ca] (-2.00,1.15,4.56) circle ({\rca*\l*1cm});
+% 		\draw[bond] (-4.00,0.00,3.42) -- (-4.51,0.89,3.42);
+% 		\filldraw[oxygen] (-4.51,0.89,3.42) circle ({\ro*\l*1cm});
+% 		\draw[edge] (-4.00,0.00,0.00) -- (-4.00,0.00,6.84);
+% 		\filldraw[ca] (-4.00,0.00,0.00) circle ({\rca*\l*1cm});
+% 		\filldraw[oxygen] (-1.49,0.26,1.14) circle ({\ro*\l*1cm});
+% 		\filldraw[oxygen] (0.51,1.42,5.70) circle ({\ro*\l*1cm});
+% 		\draw[edge] (-2.00,-3.46,6.84) -- (2.00,-3.46,6.84);
+% 		\draw[bond] (2.00,1.15,1.14) -- (2.51,0.26,1.14);
+% 		\filldraw[carbon] (2.00,1.15,1.14) circle ({\rc*\l*1cm});
+% 		\filldraw[ca] (0.00,0.00,0.00) circle ({\rca*\l*1cm});
+% 		\draw[bond] (-4.00,0.00,3.42) -- (-2.97,0.00,3.42);
+% 		\filldraw[ca] (2.00,1.15,4.56) circle ({\rca*\l*1cm});
+% 		\filldraw[oxygen] (-2.97,0.00,3.42) circle ({\ro*\l*1cm});
+% 		\draw[bond] (0.00,0.00,3.42) -- (-0.51,0.89,3.42);
+% 		\filldraw[oxygen] (-0.51,0.89,3.42) circle ({\ro*\l*1cm});
+% 		\filldraw[oxygen] (2.51,0.26,1.14) circle ({\ro*\l*1cm});
+% 		\draw[bond] (-4.00,0.00,3.42) -- (-4.51,-0.89,3.42);
+% 		\filldraw[carbon] (-4.00,0.00,3.42) circle ({\rc*\l*1cm});
+% 		\filldraw[ca] (-4.00,0.00,6.84) circle ({\rca*\l*1cm});
+% 		\draw[bond] (0.00,0.00,3.42) -- (1.03,0.00,3.42);
+% 		\filldraw[oxygen] (-4.51,-0.89,3.42) circle ({\ro*\l*1cm});
+% 		\filldraw[oxygen] (1.03,0.00,3.42) circle ({\ro*\l*1cm});
+% 		\draw[bond] (4.00,0.00,3.42) -- (3.49,0.89,3.42);
+% 		\filldraw[oxygen] (3.49,0.89,3.42) circle ({\ro*\l*1cm});
+% 		\draw[edge] (4.00,0.00,0.00) -- (4.00,0.00,6.84);
+% 		\filldraw[ca] (4.00,0.00,0.00) circle ({\rca*\l*1cm});
+% 		\draw[bond] (0.00,0.00,3.42) -- (-0.51,-0.89,3.42);
+% 		\filldraw[carbon] (0.00,0.00,3.42) circle ({\rc*\l*1cm});
+% 		\filldraw[ca] (-2.00,-1.15,2.28) circle ({\rca*\l*1cm});
+% 		\filldraw[ca] (0.00,0.00,6.84) circle ({\rca*\l*1cm});
+% 		\draw[bond] (4.00,0.00,3.42) -- (5.03,0.00,3.42);
+% 		\filldraw[oxygen] (-0.51,-0.89,3.42) circle ({\ro*\l*1cm});
+% 		\filldraw[oxygen] (5.03,0.00,3.42) circle ({\ro*\l*1cm});
+% 		\draw[bond] (-2.00,-1.15,5.70) -- (-1.49,-0.26,5.70);
+% 		\filldraw[oxygen] (-1.49,-0.26,5.70) circle ({\ro*\l*1cm});
+% 		\draw[bond] (4.00,0.00,3.42) -- (3.49,-0.89,3.42);
+% 		\filldraw[carbon] (4.00,0.00,3.42) circle ({\rc*\l*1cm});
+% 		\draw[bond] (-2.00,-1.15,5.70) -- (-3.03,-1.15,5.70);
+% 		\filldraw[oxygen] (-3.03,-1.15,5.70) circle ({\ro*\l*1cm});
+% 		\filldraw[ca] (2.00,-1.15,2.28) circle ({\rca*\l*1cm});
+% 		\draw[bond] (0.00,-2.31,1.14) -- (0.51,-1.42,1.14);
+% 		\filldraw[oxygen] (0.51,-1.42,1.14) circle ({\ro*\l*1cm});
+% 		\filldraw[ca] (4.00,0.00,6.84) circle ({\rca*\l*1cm});
+% 		\filldraw[oxygen] (3.49,-0.89,3.42) circle ({\ro*\l*1cm});
+% 		\draw[bond] (2.00,-1.15,5.70) -- (2.51,-0.26,5.70);
+% 		\filldraw[oxygen] (2.51,-0.26,5.70) circle ({\ro*\l*1cm});
+% 		\draw[bond] (0.00,-2.31,1.14) -- (-1.03,-2.31,1.14);
+% 		\filldraw[oxygen] (-1.03,-2.31,1.14) circle ({\ro*\l*1cm});
+% 		\draw[bond] (-2.00,-1.15,5.70) -- (-1.49,-2.04,5.70);
+% 		\filldraw[carbon] (-2.00,-1.15,5.70) circle ({\rc*\l*1cm});
+% 		\draw[bond] (2.00,-1.15,5.70) -- (0.97,-1.15,5.70);
+% 		\filldraw[oxygen] (0.97,-1.15,5.70) circle ({\ro*\l*1cm});
+% 		\filldraw[oxygen] (-1.49,-2.04,5.70) circle ({\ro*\l*1cm});
+% 		\draw[bond] (0.00,-2.31,1.14) -- (0.51,-3.20,1.14);
+% 		\filldraw[carbon] (0.00,-2.31,1.14) circle ({\rc*\l*1cm});
+% 		\draw[bond] (2.00,-1.15,5.70) -- (2.51,-2.04,5.70);
+% 		\filldraw[carbon] (2.00,-1.15,5.70) circle ({\rc*\l*1cm});
+% 		\filldraw[ca] (0.00,-2.31,4.56) circle ({\rca*\l*1cm});
+% 		\draw[bond] (-2.00,-3.46,3.42) -- (-2.51,-2.57,3.42);
+% 		\filldraw[oxygen] (-2.51,-2.57,3.42) circle ({\ro*\l*1cm});
+% 		\draw[edge] (-2.00,-3.46,0.00) -- (-2.00,-3.46,6.84);
+% 		\filldraw[ca] (-2.00,-3.46,0.00) circle ({\rca*\l*1cm});
+% 		\filldraw[oxygen] (0.51,-3.20,1.14) circle ({\ro*\l*1cm});
+% 		\filldraw[oxygen] (2.51,-2.04,5.70) circle ({\ro*\l*1cm});
+% 		\draw[bond] (-2.00,-3.46,3.42) -- (-0.97,-3.46,3.42);
+% 		\filldraw[oxygen] (-0.97,-3.46,3.42) circle ({\ro*\l*1cm});
+% 		\draw[bond] (2.00,-3.46,3.42) -- (1.49,-2.57,3.42);
+% 		\filldraw[oxygen] (1.49,-2.57,3.42) circle ({\ro*\l*1cm});
+% 		\draw[edge] (2.00,-3.46,0.00) -- (2.00,-3.46,6.84);
+% 		\filldraw[ca] (2.00,-3.46,0.00) circle ({\rca*\l*1cm});
+% 		\draw[bond] (-2.00,-3.46,3.42) -- (-2.51,-4.35,3.42);
+% 		\filldraw[carbon] (-2.00,-3.46,3.42) circle ({\rc*\l*1cm});
+% 		\filldraw[ca] (-2.00,-3.46,6.84) circle ({\rca*\l*1cm});
+% 		\draw[bond] (2.00,-3.46,3.42) -- (3.03,-3.46,3.42);
+% 		\filldraw[oxygen] (-2.51,-4.35,3.42) circle ({\ro*\l*1cm});
+% 		\filldraw[oxygen] (3.03,-3.46,3.42) circle ({\ro*\l*1cm});
+% 		\draw[bond] (2.00,-3.46,3.42) -- (1.49,-4.35,3.42);
+% 		\filldraw[carbon] (2.00,-3.46,3.42) circle ({\rc*\l*1cm});
+% 		\filldraw[ca] (2.00,-3.46,6.84) circle ({\rca*\l*1cm});
+% 		\filldraw[oxygen] (1.49,-4.35,3.42) circle ({\ro*\l*1cm});
+		
+% 	\end{scope}
+	
+% \end{tikzpicture}
+% }
+\newcommand{\CalciteUnitCell}{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.18}       % cm per Angstrom
+	\def\a{4.99}      % lattice constants (Angstrom)
+	\def\c{17.06}
+	\def\xo{.257}     % position parameter of O (C-O = \xo\a = 1.28 Angstrom)
+	\def\rca{.38}     % radii (Angstrom)
+	\def\rc{.17}
+	\def\ro{.25}
+	\def\el{10}       % elevation of the viewpoint (the list below is ordered back to front for this view)
+	
+	% Calcite (R-3c): one hexagonal cell, a1 to the left, a2 to the back right, c up, seen perpendicular to a1.
+	% Every atom sits at its fractional coordinates (u,v,w): Ca at (0,0,0), C at (0,0,1/4), O at (\xo,0,1/4)
+	% and their images under R-3c. Besides the content of the cell, the CO3 groups around the two Ca columns
+	% inside the cell are drawn (marked "outside the cell").
+	\def\Ca(##1){\filldraw[ca] (##1) circle ({\rca*\l*1cm});}
+	\def\C(##1){\filldraw[carbon] (##1) circle ({\rc*\l*1cm});}
+	\def\O(##1){\filldraw[oxygen] (##1) circle ({\ro*\l*1cm});}
+		% CO3 group with C at (u,v,w) and O at (u+s\xo,v,w), (u,v+s\xo,w), (u-s\xo,v-s\xo,w), s = 1 or -1:
+	% the three bonds as one path (so that their halos do not cut each other), then the O behind the C,
+	% the O beside it, the C and the O in front of it
+	\def\CO(##1,##2,##3)##4{%
+		\def\Cp{##1,##2,##3}%
+		\ifnum##4>0 \def\Ob{##1,##2+\xo,##3}\def\Os{##1+\xo,##2,##3}\def\Of{##1-\xo,##2-\xo,##3}%
+		\else \def\Ob{##1+\xo,##2+\xo,##3}\def\Os{##1-\xo,##2,##3}\def\Of{##1,##2-\xo,##3}\fi
+		\draw[bond] (\Ob) -- (\Cp) -- (\Of) (\Cp) -- (\Os);
+		\O(\Ob) \O(\Os) \C(\Cp) \O(\Of)}
+	% vertical edge of the cell with the atoms on it: CO3 at w = 1/4, 3/4 and Ca at w = 0, 1/2, 1
+	\def\Column(##1,##2){%
+		\draw[edge] (##1,##2,0) -- (##1,##2,1);
+		\CO(##1,##2,1/4){1}\CO(##1,##2,3/4){-1}
+		\Ca(##1,##2,0)\Ca(##1,##2,1/2)\Ca(##1,##2,1)}
+	
+	\begin{scope}[
+		x={({-\a*\l*1cm},0)},
+		y={({\a/2*\l*1cm},{sqrt(3)/2*\a*sin(\el)*\l*1cm})},
+		z={(0,{\c*cos(\el)*\l*1cm})},
+		halo/.style={preaction={draw, white, solid, line width=2pt}},
+		edge/.style={obj1, gray!50},
+		ca/.style={obj1, fill=gray!30},
+		carbon/.style={obj1, fill=black},
+		oxygen/.style={obj1, fill=white},
+        bond/.style={obj1, halo}
+		]
+		
+		% edges of the cell behind everything
+		\foreach \p/\q in {{1,1,0}/{0,1,0}, {1,0,0}/{1,1,0}, {0,1,0}/{0,0,0}, {1,1,1}/{0,1,1}, {1,0,1}/{1,1,1}, {0,1,1}/{0,0,1}}
+			\draw[edge] (\p) -- (\q);
+		% from back to front: edges, Ca, CO3 groups and the vertical edges with their atoms
+		\CO(2/3,4/3,1/12){-1}	% outside the cell
+		\CO(2/3,4/3,7/12){1}	% outside the cell
+		\Column(0,1)
+		\Column(1,1)
+		\draw[edge] (0,0,0) -- (1,0,0);
+		\draw[edge] (0,0,1) -- (1,0,1);
+		\Ca(1/3,2/3,1/6)
+		\CO(1/3,2/3,5/12){-1}
+		\CO(4/3,2/3,5/12){-1}	% outside the cell
+		\CO(2/3,1/3,1/12){-1}
+		\CO(-1/3,1/3,1/12){-1}	% outside the cell
+		\Ca(1/3,2/3,2/3)
+		\Ca(2/3,1/3,1/3)
+		\CO(1/3,2/3,11/12){1}
+		\CO(4/3,2/3,11/12){1}	% outside the cell
+		\CO(2/3,1/3,7/12){1}
+		\CO(-1/3,1/3,7/12){1}	% outside the cell
+		\Ca(2/3,1/3,5/6)
+		\Column(0,0)
+		\Column(1,0)
+		\CO(1/3,-1/3,5/12){-1}	% outside the cell
+		\CO(1/3,-1/3,11/12){1}	% outside the cell
+		
+	\end{scope}
+	
+\end{tikzpicture}}
+\newcommand\MexicanHat{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)},
+	declare function={
+		V(\r)=\h*((\r/\c)^2-1)^2;            % the potential
+		dV(\r)=4*\h*\r*((\r/\c)^2-1)/\c^2;    % its slope
+		% The line of sight grazes the surface where dV(r)*sin(p) = -tan(e), a cubic equation in r.
+		% Its roots: rB1 < rB2 on the back of the bump (hidden in between) and rF in front of the brim.
+		q(\p)=2.598076*tan(\e)*\c/(4*\h*abs(sin(\p)));
+		rB1(\p)=1.154701*\c*cos(acos(max(-1,-q(\p)))/3-120);
+		rB2(\p)=1.154701*\c*cos(acos(max(-1,-q(\p)))/3);
+		rF(\p)=1.154701*\c*(q(\p)<1 ? cos(acos(min(1,q(\p)))/3) : cosh(ln(q(\p)+sqrt(max(0,q(\p)^2-1)))/3));
+		rn(\i)=\i<\nc ? \rc*\i/\nc : \rc+(\R-\rc)*(\i-\nc)/(\N-\nc);   % radii of the pieces
+	}]
+
+	\def\H{2.6}    % height of the figure in cm (same as the photos)
+	\def\e{35}     % elevation of the viewpoint
+	\def\c{2.2}    % radius of the circle of minima
+	\def\h{3}      % height of the central bump
+	\pgfmathsetmacro\R{1.3*\c}   % outer radius
+	% Radius where the silhouette of the bump ends; everything that can hide behind the bump lies beyond it
+	\pgfmathsetmacro\rc{\c*sqrt(max(0,1-(1.414214*tan(\e)*\c/(4*\h))^(2/3)))}
+	\def\nc{16}    % radial steps up to \rc
+	\def\N{25}     % radial steps up to \R
+	\pgfmathtruncatemacro\Nm{\N-1}
+	\pgfmathtruncatemacro\ncm{\nc-1}
+
+	% Bounding box of height \H around the figure: from the fold in front to the rim (or bump) at the back
+	\pgfmathsetmacro\rf{min(\R,rF(270))}
+	\pgfmathsetmacro\rt{rB1(90)}
+	\pgfmathsetmacro\ymax{max(\R*sin(\e)+V(\R)*cos(\e),\rt*sin(\e)+V(\rt)*cos(\e))}
+	\pgfmathsetmacro\ymin{V(\rf)*cos(\e)-\rf*sin(\e)}
+	\pgfmathsetmacro\l{\H/(\ymax-\ymin+.06)}
+	\useasboundingbox ({-(\R+.03)*\l},{(\ymin-.03)*\l}) rectangle ({(\R+.03)*\l},{(\ymax+.03)*\l});
+
+	\begin{scope}[
+		x={(\l*1cm,0)},
+		y={(0,{sin(\e)*\l*1cm})},
+		z={(0,{cos(\e)*\l*1cm})},
+		grid/.style={draw=black!45, line width=.3pt, line cap=round},
+		radial/.style={grid, smooth, variable=\r},
+		]
+
+		% The surface is painted from back to front in small pieces, lighter where it faces the light:
+		% ring by ring, at the back from the outside in and in front from the inside out. This happens in
+		% two layers, each followed by its lines: first the back of the brim (r > \rc), then the rest, which
+		% covers the lines of the first layer where they pass behind the bump or the front of the brim.
+		\foreach \layer in {1,2} {
+			\ifnum\layer=1 \edef\rings{\Nm/\nc/0} \else \edef\rings{\ncm/0/0, 0/\Nm/180} \fi
+			\foreach \first/\last/\half in \rings {
+				\foreach \i in {\first,...,\last} {
+					\pgfmathsetmacro\ra{rn(\i)}   \pgfmathsetmacro\Va{V(\ra)}
+					\pgfmathsetmacro\rb{rn(\i+1)} \pgfmathsetmacro\Vb{V(\rb)}
+					\pgfmathsetmacro\dv{dV((\ra+\rb)/2)}
+					\pgfmathsetmacro\A{32*\dv/sqrt(1+\dv*\dv)}
+					\pgfmathsetmacro\B{38-32*.7/sqrt(1+\dv*\dv)}
+					\foreach \p in {0,7.5,...,172.5} {
+						\pgfmathsetmacro\pa{\p+\half}
+						\pgfmathsetmacro\pb{\pa+7.5}
+						\pgfmathsetmacro\g{min(38,max(6,\B-\A*(.4*cos(\pa+3.75)+.6*sin(\pa+3.75))))}
+						\filldraw[fill=gray!\g, draw=gray!\g, line width=.2pt, line join=round]
+							({\ra*cos(\pa)},{\ra*sin(\pa)},\Va) -- ({\rb*cos(\pa)},{\rb*sin(\pa)},\Vb)
+							-- ({\rb*cos(\pb)},{\rb*sin(\pb)},\Vb) -- ({\ra*cos(\pb)},{\ra*sin(\pb)},\Va) -- cycle;
+					}
+				}
+			}
+			\ifnum\layer=1
+				% Lines and rim on the back of the brim
+				\foreach \k in {1,...,7} {
+					\pgfmathsetmacro\r{\k*\R/8}
+					\ifdim\r pt>\rc pt \draw[grid] (\r,0,{V(\r)}) arc[start angle=0, end angle=180, radius=\r]; \fi
+				}
+				\foreach \p in {15,30,...,165}
+					\draw[radial, samples=10] plot[domain=\rc:\R] ({\r*cos(\p)},{\r*sin(\p)},{V(\r)});
+				% \draw[obj1] (\R,0,{V(\R)}) arc[start angle=0, end angle=180, radius=\R];
+			\else
+				\begin{scope}
+					% the front of the brim hides what lies below its rim
+					\clip (-\R,0,{V(\R)}) arc[start angle=180, end angle=360, radius=\R] -- ++(0,{2*\R},{2*\h}) -- ++({-2*\R},0,0) -- cycle;
+					% Rings, without their arc on the hidden back of the bump, or on the back of the brim
+					\foreach \k in {1,...,7} {
+						\pgfmathsetmacro\r{\k*\R/8}
+						\pgfmathsetmacro\a{\r>\rc ? 1 : asin(min(1,tan(\e)/max(.01,abs(dV(\r)))))}
+						\draw[grid] ({\r*cos(180-\a)},{\r*sin(180-\a)},{V(\r)}) arc[start angle=180-\a, end angle=360+\a, radius=\r];
+					}
+					% Radial lines, without their part on the hidden back of the bump, or on the back of the brim
+					\foreach \p in {0,15,...,345} {
+						\pgfmathsetmacro\re{sin(\p)>.01 ? \rc+.02 : \R}
+						\pgfmathtruncatemacro\back{sin(\p)>q(90)}
+						\ifnum\back=1
+							\pgfmathsetmacro\ra{rB1(\p)}
+							\pgfmathsetmacro\rb{rB2(\p)}
+							\draw[radial, samples=8] plot[domain=0:\ra] ({\r*cos(\p)},{\r*sin(\p)},{V(\r)});
+							\ifdim\rb pt<\rc pt
+								\draw[radial, samples=4] plot[domain=\rb:\re] ({\r*cos(\p)},{\r*sin(\p)},{V(\r)});
+							\fi
+						\else
+							\draw[radial, samples=20] plot[domain=0:\re] ({\r*cos(\p)},{\r*sin(\p)},{V(\r)});
+						\fi
+					}
+				\end{scope}
+				% Lines on the visible underside of the front of the brim, from the fold to the rim
+				\foreach \p in {195,210,...,345} {
+					\pgfmathtruncatemacro\front{-sin(\p)*dV(\R)>tan(\e)}
+					\ifnum\front=1
+						\pgfmathsetmacro\ra{rF(\p)}
+						\draw[radial, samples=6] plot[domain=\ra:\R] ({\r*cos(\p)},{\r*sin(\p)},{V(\r)});
+					\fi
+				}
+				\foreach \k in {1,...,7} {
+					\pgfmathsetmacro\r{\k*\R/8}
+					\pgfmathtruncatemacro\front{dV(\r)>tan(\e)}
+					\ifnum\front=1
+						\pgfmathsetmacro\a{asin(tan(\e)/dV(\r))}
+						\draw[grid] ({\r*cos(180+\a)},{\r*sin(180+\a)},{V(\r)}) arc[start angle=180+\a, end angle=360-\a, radius=\r];
+					\fi
+				}
+			\fi
+		}
+
+		% Front of the rim
+		% \draw[obj1] ({\R*cos(179)},{\R*sin(179)},{V(\R)}) arc[start angle=179, end angle=361, radius=\R];
+
+	\end{scope}
+
+\end{tikzpicture}}
+
+% \newcommand\MagneticOrder[1]{%
+% \begin{tikzpicture}[
+% 	baseline={(current bounding box.center)}
+% 	]
+	
+% 	\def\l{.22}
+% 	\def\v{#1}
+% 	\def\Nx{6}      % magnets per row
+% 	\def\Ny{4}      % number of rows
+% 	\def\dx{2.2}    % horizontal distance between magnets
+% 	\def\dy{2.6}    % vertical distance between magnets
+% 	\def\s{15.4}    % shift of the grid above Tc; Tc lies halfway between the grids
+% 	% directions above Tc (fixed, so that every compilation looks the same)
+% 	\def\angles{{90,240,315,210,15,75,285,150,135,195,345,180,45,120,300,330,0,30,225,165,60,255,270,105}}
+	
+% 	% Fixed bounding box, so that all versions have the same size
+% 	\path (0,{-1.6*\l}) rectangle ({(2*\s+1.5)*\l},{(\Ny*\dy+1)*\l});
+	
+% 	% Tiny magnets: g = 0 below Tc, g = 1 above Tc
+% 	\foreach \g in {0,1} {
+% 		\ifnum\numexpr\g+1\relax>\v \else
+% 		\foreach \i in {1,...,\Nx} {
+% 			\foreach \j in {1,...,\Ny} {
+% 				\pgfmathsetmacro\a{\g==1 ? \angles[(\j-1)*\Nx+\i-1] : (\v==3 ? -90 : 90)}
+% 				\begin{scope}[shift={({(\g*\s+\i*\dx)*\l},{\j*\dy*\l})}, rotate=\a-90]
+% 					\fill[red] ({-.45*\l},0) -- (0,{\l}) -- ({.45*\l},0) -- cycle;
+% 					\fill[UGentBlue] ({-.45*\l},0) -- (0,{-\l}) -- ({.45*\l},0) -- cycle;
+% 					\draw[obj1] (0,{\l}) -- ({.45*\l},0) -- (0,{-\l}) -- ({-.45*\l},0) -- cycle;
+% 				\end{scope}
+% 			}
+% 		}
+% 		\fi
+% 	}
+	
+% 	% Temperature axis
+% 	\draw[obj1, -{Latex}] (0,0) -- ({(2*\s+1.5)*\l},0) node[right] {$T$};
+% 	\draw[obj1] ({\s*\l},{-.4*\l}) -- ({\s*\l},{.4*\l}) node[below=4pt] {$T_c$};
+% 	\node[below=4pt] at ({(\Nx+1)/2*\dx*\l},{.4*\l}) {aligned};
+% 	\ifnum\v>1
+% 		\node[below=4pt] at ({(\s+(\Nx+1)/2*\dx)*\l},{.4*\l}) {random};
+% 	\fi
+	
+% \end{tikzpicture}}
+\newcommand\MagneticOrder[1]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.22}
+	\def\v{#1}
+	\def\Nx{3}      % tiny magnets per row
+	\def\Ny{4}      % number of rows (even, so that no row lies on the line between the poles)
+	\def\dx{2.2}    % horizontal distance between tiny magnets
+	\def\dy{3.4}    % vertical distance between tiny magnets
+	\def\w{.45}     % half-width and half-length of a tiny magnet
+	\def\h{.82}
+	\def\W{3.85}    % half-width and half-length of the big magnet (same shape as \BarMagnet)
+	\def\H{6.85}
+	\def\s{15.4}    % distance between the two magnets; Tc lies halfway
+	% directions above Tc (fixed, so that every compilation looks the same)
+	\def\angles{{90,240,315,210,15,75,285,150,135,195,345,180}}
+	
+	% Fixed bounding box, so that all versions have the same size
+	\path (0,{-1.6*\l}) rectangle ({(2*\s+1.5)*\l},{(2*\H+1.4)*\l});
+	
+	% g = 0 below Tc: a magnet; g = 1 above Tc: grey, no magnet any more
+	\foreach \g in {0,1} {
+		\ifnum\numexpr\g+1\relax>\v \else
+		\begin{scope}[shift={({(\g+.5)*\s*\l},{(\H+.9)*\l})}]
+			\ifnum\g=0
+				\barmagnet{\W}{\H}{red!25}{UGentBlue!25}
+			\else
+				\barmagnet{\W}{\H}{gray!15}{gray!15}
+			\fi
+			\foreach \i in {1,...,\Nx} {
+				\foreach \j in {1,...,\Ny} {
+					\pgfmathsetmacro\a{\g==1 ? \angles[(\j-1)*\Nx+\i-1] : 90}
+					\begin{scope}[shift={({(\i-(\Nx+1)/2)*\dx*\l},{(\j-(\Ny+1)/2)*\dy*\l})}, rotate=\a-90]
+						\barmagnet{\w}{\h}{red}{UGentBlue}
+					\end{scope}
+				}
+			}
+		\end{scope}
+		\fi
+	}
+	
+	% Temperature axis
+	\draw[obj1, -{Latex}] (0,0) -- ({(2*\s+1.5)*\l},0) node[right] {$T$};
+	\draw[obj1] ({\s*\l},{-.4*\l}) -- ({\s*\l},{.4*\l}) node[below=4pt] {$T_c$};
+	\node[below=4pt] at ({.5*\s*\l},{.4*\l}) {aligned};
+	\ifnum\v>1
+		\node[below=4pt] at ({1.5*\s*\l},{.4*\l}) {random};
+	\fi
+	
+\end{tikzpicture}}
+
+\newcommand\sterngerlach[1]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+ 
+	\def\l{.46}
+	\def\v{#1}
+ 
+	% Fixed width, so that all versions have the same bounding box
+	\path (0,0) ({15*\l},0);
+ 
+	% Oven with silver atoms
+	\filldraw[obj1, fill=gray!20, rounded corners={.2*\l*1cm}] (0,{-.7*\l}) rectangle ({1.6*\l},{.7*\l});
+	\node at ({.8*\l},0) {\scriptsize Ag};
+ 
+	% Collimating slit
+	\filldraw[obj1, fill=gray!20, rounded corners={.08*\l*1cm}] ({2.3*\l},{.15*\l}) rectangle ({2.5*\l},{.8*\l});
+	\filldraw[obj1, fill=gray!20, rounded corners={.08*\l*1cm}] ({2.3*\l},{-.15*\l}) rectangle ({2.5*\l},{-.8*\l});
+ 
+	% Magnet: north pole on top, south pole below
+	\filldraw[obj1, fill=red!30, rounded corners={.2*\l*1cm}] ({3.2*\l},{.5*\l}) rectangle ({7*\l},{1.6*\l});
+	\filldraw[obj1, fill=UGentBlue!30, rounded corners={.2*\l*1cm}] ({3.2*\l},{-.5*\l}) rectangle ({7*\l},{-1.6*\l});
+	\node at ({5.1*\l},{1.05*\l}) {\scriptsize N};
+	\node at ({5.1*\l},{-1.05*\l}) {\scriptsize S};
+ 
+	% Beam: straight up to the magnet, then deflected
+	% classical: a grey fan between the two outer deflections; quantum: only the two outer ones
+		% Beam, only in the classical version: a grey band from the oven, fanning out in the magnet
+		% Beam: a grey band in the classical version (v0), then the path up (v1) and the path down (v2)
+	\ifnum\v=0
+		\fill[gray!30] ({1.63*\l},{.05*\l}) -- ({3.2*\l},{.05*\l}) .. controls ({5.1*\l},{.05*\l}) .. ({7*\l},{.3*\l}) -- ({10.5*\l},{.85*\l})
+			-- ({10.5*\l},{-.85*\l}) -- ({7*\l},{-.3*\l}) .. controls ({5.1*\l},{-.05*\l}) .. ({3.2*\l},{-.05*\l}) -- ({1.63*\l},{-.05*\l}) -- cycle;
+	\fi
+	\ifnum\v>0
+		\draw[obj1] ({1.6*\l},0) -- ({3.2*\l},0) .. controls ({5.1*\l},0) .. ({7*\l},{.3*\l}) -- ({10.5*\l},{.85*\l});
+	\fi
+	\ifnum\v>1
+		\draw[obj1] ({1.6*\l},0) -- ({3.2*\l},0) .. controls ({5.1*\l},0) .. ({7*\l},{-.3*\l}) -- ({10.5*\l},{-.85*\l});
+	\fi
+ 
+	% Screen
+	\filldraw[obj1, fill=gray!20, rounded corners={.08*\l*1cm}] ({10.5*\l},{-1.8*\l}) rectangle ({10.8*\l},{1.8*\l});
+ 
+	% Atoms arriving at the screen
+	\ifnum\v=0
+		% seven rows between the two beams (at height .85), \m dots in row \j
+            \foreach \j/\m in {-3/1, -2/7, -1/8, 0/8, 1/8, 2/7, 3/1} {
+			\foreach \k in {1,...,\m} {
+				\fill ({(10.85+.25*\k)*\l},{\j*.85/3*\l}) circle ({.1*\l});
+			}
+		}
+	\fi
+	\ifnum\v>0
+		\fill ({11.1*\l},{.85*\l}) circle ({.1*\l});
+	\fi
+    \ifnum\v>1
+		\fill ({11.1*\l},{-.85*\l}) circle ({.1*\l});
+	\fi
+	\ifnum\v>2
+		\foreach \k in {2,...,6} {
+			\fill ({(10.85+.25*\k)*\l},{.85*\l}) circle ({.1*\l});
+			\fill ({(10.85+.25*\k)*\l},{-.85*\l}) circle ({.1*\l});
+		}
+        \node[right] at ({12.45*\l},{.85*\l}) {\scriptsize 50\%};
+		\node[right] at ({12.45*\l},{-.85*\l}) {\scriptsize 50\%};
+	\fi
+	\ifnum\v>3
+		\node[right] at ({13.8*\l},{.85*\l}) {$\spinup$};
+		\node[right] at ({13.8*\l},{-.85*\l}) {$\spindown$};
+	\fi
+ 
+	% Direction of the magnet
+    \draw[obj1, -{Latex}] ({.8*\l},{.9*\l}) -- ({.8*\l},{1.9*\l}) node[right] {\scriptsize Up};
+ 
+\end{tikzpicture}}
+%  \sgsequence{version}: Stern--Gerlach along Z, then X, then Z
+%  1 = first Z magnet, 2 = + X magnet, 3 = + second Z magnet
+%  \sgsequence{version}: Stern--Gerlach along Z, then X, then Z
+%  1 = first Z magnet, 2 = + X magnet (50/50), 3 = left beam blocked, 4 = + second Z magnet
+%  \sgsequence{version}: Stern--Gerlach along Z, then X, then Z
+%  1 = first Z magnet, 2 = + X magnet (50/50 on a screen), 3 = left beam blocked, 4 = + second Z magnet
+%  Every magnet: beams leave at its right edge, a stop 0.8 further, the next magnet or a screen 1.4 further;
+%  labels sit 0.4 behind the magnet, 0.35 (vertical spins) or 0.22 (horizontal spins) away from the beam.
+\newcommand\sgsequence[1]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)},
+	sgbox/.style={obj1, fill=gray!20, rounded corners={.15*\l*1cm}},
+	sgstop/.style={obj1, fill=gray!20, rounded corners={.05*\l*1cm}}
+	]
+	
+	\def\l{.8}
+	\def\v{#1}
+	
+	% Fixed bounding box, so that all versions have the same size
+	\path (0,{-.9*\l}) rectangle ({12.4*\l},{1.7*\l});
+	
+	% Oven and beam into the first magnet
+	\draw[obj1] ({1.2*\l},0) -- ({2*\l},0);
+	\filldraw[sgbox] (0,{-.5*\l}) rectangle ({1.2*\l},{.5*\l});
+	\node at ({.6*\l},0) {\scriptsize Ag};
+	
+	% First magnet along Z (centred at 0): keep up, block down
+	\draw[obj1] ({3.6*\l},{.3*\l}) -- ({5*\l},{.3*\l});
+	\draw[obj1] ({3.6*\l},{-.3*\l}) -- ({4.4*\l},{-.3*\l});
+	\filldraw[sgstop] ({4.4*\l},{-.55*\l}) rectangle ({4.55*\l},{-.05*\l});
+	\filldraw[sgbox] ({2*\l},{-.6*\l}) rectangle ({3.6*\l},{.6*\l});
+	\node at ({2.8*\l},0) {$Z$};
+	\node at ({4*\l},{.65*\l}) {$\spinup$};
+	\node at ({4*\l},{-.65*\l}) {$\spindown$};
+	
+	% Magnet along X (centred at .3): first both beams on a screen, 50% each
+	\ifnum\v=2
+		\draw[obj1] ({6.6*\l},{.6*\l}) -- ({8*\l},{.6*\l});
+		\draw[obj1] ({6.6*\l},0) -- ({8*\l},0);
+		\filldraw[sgstop] ({8*\l},{-.35*\l}) rectangle ({8.15*\l},{.95*\l});
+		\node[right] at ({8.15*\l},{.6*\l}) {\scriptsize 50\%};
+		\node[right] at ({8.15*\l},0) {\scriptsize 50\%};
+	\fi
+	% then keep right, block left
+	\ifnum\v>2
+		\draw[obj1] ({6.6*\l},{.6*\l}) -- ({8*\l},{.6*\l});
+		\draw[obj1] ({6.6*\l},0) -- ({7.4*\l},0);
+		\filldraw[sgstop] ({7.4*\l},{-.25*\l}) rectangle ({7.55*\l},{.25*\l});
+	\fi
+	\ifnum\v>1
+		\filldraw[sgbox] ({5*\l},{-.3*\l}) rectangle ({6.6*\l},{.9*\l});
+		\node at ({5.8*\l},{.3*\l}) {$X$};
+		\node at ({7*\l},{.82*\l}) {$\spinright$};
+		\node at ({7*\l},{-.22*\l}) {$\spinleft$};
+	\fi
+	
+	% Second magnet along Z (centred at .6): both beams on a screen, 50% each
+	\ifnum\v>3
+		\draw[obj1] ({9.6*\l},{.9*\l}) -- ({11*\l},{.9*\l});
+		\draw[obj1] ({9.6*\l},{.3*\l}) -- ({11*\l},{.3*\l});
+		\filldraw[sgstop] ({11*\l},{-.05*\l}) rectangle ({11.15*\l},{1.25*\l});
+		\filldraw[sgbox] ({8*\l},0) rectangle ({9.6*\l},{1.2*\l});
+		\node at ({8.8*\l},{.6*\l}) {$Z$};
+		\node at ({10*\l},{1.25*\l}) {$\spinup$};
+		\node at ({10*\l},{-.05*\l}) {$\spindown$};
+		\node[right] at ({11.15*\l},{.9*\l}) {\scriptsize 50\%};
+		\node[right] at ({11.15*\l},{.3*\l}) {\scriptsize 50\%};
+	\fi
+	
+\end{tikzpicture}}
+\newcommand{\WaterWaves}{\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.50}
+	\def\a{.35} % amplitude of a single wave
+	
+	% Left: in phase, the waves reinforce each other
+	\draw[obj1, UGentBlue] plot[domain=0:4, samples=80] ({\x*\l},{(3.6+\a*sin(180*\x))*\l});
+	\draw[obj1, UGentBlue] plot[domain=0:4, samples=80] ({\x*\l},{(2+\a*sin(180*\x))*\l});
+	\draw[obj1, UGentBlue] plot[domain=0:4, samples=80] ({\x*\l},{2*\a*sin(180*\x)*\l});
+	
+	% Right: out of phase, the waves cancel each other
+	\draw[obj1, UGentBlue] plot[domain=0:4, samples=80] ({(\x+6)*\l},{(3.6+\a*sin(180*\x))*\l});
+	\draw[obj1, UGentBlue] plot[domain=0:4, samples=80] ({(\x+6)*\l},{(2-\a*sin(180*\x))*\l});
+	\draw[obj1, UGentBlue] ({6*\l},0) -- ({10*\l},0);
+	
+	% + and = between the waves
+	\foreach \x in {2,8} {
+		\node at ({\x*\l},{2.8*\l}) {$+$};
+		\node at ({\x*\l},{1.2*\l}) {$=$};
+	}
+	
+\end{tikzpicture}}
+% ---- qubit pairs with curtains (move to preamb.tex if you like) -------------
+%  Helpers, to be used inside a picture that defines \l:
+%  \qubitat{x}{north}{south}: magnet of half-height \l centred on (x*\l,0)
+%  \curtainat{x}: small grey curtain in front of the magnet at x
+\newcommand\qubitat[3]{%
+	\fill[#3] ({#1*\l},{\l}) -- ({(#1+.45)*\l},0) -- ({#1*\l},{-\l}) -- ({(#1-.45)*\l},0) -- cycle;
+	\fill[#2] ({(#1-.45)*\l},0) -- ({#1*\l},{\l}) -- ({(#1+.45)*\l},0) -- cycle;
+	\draw[obj1] ({#1*\l},{\l}) -- ({(#1+.45)*\l},0) -- ({#1*\l},{-\l}) -- ({(#1-.45)*\l},0) -- cycle;}
+\newcommand\curtainat[1]{%
+	\begin{scope}[shift={({#1*\l},0)}]
+		\filldraw[obj1, fill=gray!30] ({-.75*\l},{1.3*\l}) -- ({-.75*\l},{-1.3*\l})
+			.. controls ({-.6*\l},{-1.45*\l}) and ({-.4*\l},{-1.45*\l}) .. ({-.25*\l},{-1.3*\l})
+			.. controls ({-.1*\l},{-1.45*\l}) and ({.1*\l},{-1.45*\l}) .. ({.25*\l},{-1.3*\l})
+			.. controls ({.4*\l},{-1.45*\l}) and ({.6*\l},{-1.45*\l}) .. ({.75*\l},{-1.3*\l})
+			-- ({.75*\l},{1.3*\l}) -- cycle;
+		\foreach \x in {-.25,.25} {
+			\draw[obj1] ({\x*\l},{1.3*\l}) -- ({\x*\l},{-1.3*\l});
+		}
+		\draw[obj1] ({-.95*\l},{1.35*\l}) -- ({.95*\l},{1.35*\l});
+		\filldraw[obj1, fill=gray!30] ({-1*\l},{1.35*\l}) circle ({.08*\l});
+		\filldraw[obj1, fill=gray!30] ({1*\l},{1.35*\l}) circle ({.08*\l});
+	\end{scope}}
+\newcommand{\spinentangled}{\tikz[baseline=-0.55ex]{%
+  \def\s{0.6em}
+  \path (-0.65*\s,0) (3.65*\s,0);
+  \draw[obj1, wiggly] (0.45*\s,0) -- (2.55*\s,0);
+  \foreach \x in {0,3} {
+    \begin{scope}[xshift=\x*\s]
+      \fill[purple] (0,\s) -- (0.45*\s,0) -- (0,-\s) -- (-0.45*\s,0) -- cycle;
+      \draw[obj1, line join=round] (0,\s) -- (0.45*\s,0) -- (0,-\s) -- (-0.45*\s,0) -- cycle;
+    \end{scope}
+  }}}
+%  \entangledpair{version}: two purple qubits joined by a wiggly line
+%  \alignedpair{version}:   two aligned magnets, pointing up
+%  0 = no curtain, 1 = curtain in front of the left one, 2 = in front of the right one
+\newcommand\entangledpair[1]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.5}
+	\def\v{#1}
+	
+	% Fixed bounding box, so that all versions have the same size
+	\path ({-1.1*\l},{-1.5*\l}) rectangle ({4.1*\l},{1.5*\l});
+	
+	\draw[obj1, wiggly] ({.45*\l},0) -- ({2.55*\l},0);
+	\qubitat{0}{purple}{purple}
+	\qubitat{3}{purple}{purple}
+	
+	\ifnum\v=1 \curtainat{0} \fi
+	\ifnum\v=2 \curtainat{3} \fi
+	
+\end{tikzpicture}}
+\newcommand\alignedpair[1]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.5}
+	\def\v{#1}
+	
+	% Fixed bounding box, so that all versions have the same size
+	\path ({-1.1*\l},{-1.5*\l}) rectangle ({4.1*\l},{1.5*\l});
+	
+	\qubitat{0}{red}{UGentBlue}
+	\qubitat{3}{red}{UGentBlue}
+	
+	\ifnum\v=1 \curtainat{0} \fi
+	\ifnum\v=2 \curtainat{3} \fi
+	
+\end{tikzpicture}}
+% ------------------------------------------------------------------------------
+%  \entangledoutcomes{version}: entangled pair, measured: 50% both up, 50% both down
+%  0 = no curtain, 1 = curtains in front of the left halves, 2 = in front of the right halves
+\newcommand\entangledoutcomes[1]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.45}
+	\def\v{#1}
+	
+	% Fixed bounding box, so that all versions have the same size
+	\path ({-1.1*\l},{-3.7*\l}) rectangle ({11.6*\l},{3.7*\l});
+	
+	% Entangled pair
+	\draw[obj1, wiggly] ({.45*\l},0) -- ({2.55*\l},0);
+	\qubitat{0}{purple}{purple}
+	\qubitat{3}{purple}{purple}
+	
+	% Two outcomes, each with probability 50%
+	\draw[obj1, -Latex] ({4.4*\l},{.3*\l}) -- ({6.3*\l},{1.9*\l}) node[midway, sloped, above] {\scriptsize 50\%};
+	\draw[obj1, -Latex] ({4.4*\l},{-.3*\l}) -- ({6.3*\l},{-1.9*\l}) node[midway, sloped, below] {\scriptsize 50\%};
+	\begin{scope}[shift={({7.5*\l},{2.2*\l})}]
+		\qubitat{0}{red}{UGentBlue}
+		\qubitat{3}{red}{UGentBlue}
+	\end{scope}
+	\begin{scope}[shift={({7.5*\l},{-2.2*\l})}]
+		\qubitat{0}{UGentBlue}{red}
+		\qubitat{3}{UGentBlue}{red}
+	\end{scope}
+	
+	% Curtains in front of the same half of all three pairs
+	\ifnum\v>0
+		\ifnum\v=1 \def\c{0} \else \def\c{3} \fi
+		\curtainat{\c}
+		\begin{scope}[shift={({7.5*\l},{2.2*\l})}]
+			\curtainat{\c}
+		\end{scope}
+		\begin{scope}[shift={({7.5*\l},{-2.2*\l})}]
+			\curtainat{\c}
+		\end{scope}
+	\fi
+	
+\end{tikzpicture}}
+
+% \TwoToTheN: the 2^N numbers needed for N spins, against a linear growth a*N (logarithmic vertical axis)
+\newcommand\TwoToTheN[1][1]{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+ 
+	\def\l{.4}
+	\def\Nmin{2}   % smallest number of spins shown
+	\def\N{30}     % largest number of spins shown
+	\def\w{12}     % width of the N-axis up to \N, in units of \l
+	\def\h{7}      % height of 2^\N, in units of \l
+	\def\a{4}      % slope of the linear growth a*N
+ 
+	% Axes; N sits at N/\N times \w, a value v at log(v)/log(2^\N) times \h
+	\draw[obj1, -{Latex}] (0,0) -- ({(\w+.8)*\l},0);
+	\draw[obj1, -{Latex}] (0,0) -- (0,{(\h+.8)*\l});
+	\foreach \n in {10,20,...,\N} {
+		\draw[obj1] ({\n/\N*\w*\l},0) -- ({\n/\N*\w*\l},{-.2*\l}) node[below] {\scriptsize $\n$};
+	}
+	\pgfmathtruncatemacro\K{\N*log10(2)}
+	\foreach \k in {1,3,...,\K} {
+		\draw[obj1] (0,{\k*ln(10)/ln(2)/\N*\h*\l}) -- ({-.2*\l},{\k*ln(10)/ln(2)/\N*\h*\l})
+			node[left] {\scriptsize $\pgfmathprintnumber[fixed, precision=0, 1000 sep={\,}]{1e\k}$};
+	}
+ 
+	% Axis label and plot title, just outside everything drawn so far
+	\node[below, font=\footnotesize] at ({\w*\l/2},0 |- current bounding box.south) {Number of quantum magnets};
+	\node[above, font=\footnotesize] at ({\w*\l/2},0 |- current bounding box.north) {Number of parameters};
+ 
+	% 2^N: a straight line on this axis, labelled on its extension
+	\draw[obj1] ({\Nmin/\N*\w*\l},{\Nmin/\N*\h*\l}) -- ({\w*\l},{\h*\l})
+		++({atan(\h/\w)}:4.5mm) node[font=\footnotesize] {\ifnum#1=1 exact\else\phantom{exact}\fi};
+ 
+	% min(2^N, a*N); on this axis log2(min(2^N, aN)) = min(N, log2(aN))
+	% (no 'smooth': the curve has a kink where 2^N = aN)
+    \ifnum#1=1
+		\draw[obj1, UGentBlue] plot[domain=\Nmin:\N, samples=200] ({\x/\N*\w*\l},{min(\x, ln(\a*\x)/ln(2))/\N*\h*\l})
+		node[right, font=\footnotesize] {TN};
+	\fi
+ 
+\end{tikzpicture}}
+
+\newcommand\TensorNetwork{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.4}
+	
+	% Honeycomb lattice, as in \PEPS: magnets at the corners of two hexagons, bonds of length 3.2 (in units of \l).
+	% The grey levels of the three bonds at every magnet add up to 100 (monogamy of entanglement).
+	% Bonds, including the ones that leave the picture: start/end of the visible part and grey level
+	\foreach \xa/\ya/\xb/\yb/\w in {-0.36/1.81/-2.41/2.99/34, 0.00/0.60/0.00/-0.60/44, 0.36/1.81/2.41/2.99/22, -3.13/2.99/-5.19/1.81/38,
+		-5.54/0.60/-5.54/-0.60/28, -5.19/-1.81/-3.13/-2.99/48, -2.41/-2.99/-0.36/-1.81/14, 0.36/-1.81/2.41/-2.99/42,
+		5.19/1.81/3.13/2.99/32, 5.54/0.60/5.54/-0.60/34, 3.13/-2.99/5.19/-1.81/19, -2.77/4.20/-2.77/5.12/28,
+		-5.90/1.81/-7.21/2.56/34, -5.90/-1.81/-7.21/-2.56/24, -2.77/-4.20/-2.77/-5.12/38, 5.90/1.81/7.21/2.56/34,
+		2.77/4.20/2.77/5.12/46, 2.77/-4.20/2.77/-5.12/39, 5.90/-1.81/7.21/-2.56/47} {
+		\pgfmathtruncatemacro\g{25+.75*\w}
+		\draw[obj1, wiggly, draw=black!\g] ({\xa*\l},{\ya*\l}) -- ({\xb*\l},{\yb*\l});
+	}
+	
+	% Magnets
+	\foreach \x/\y in {-2.77/3.20, 2.77/3.20, -5.54/1.60, 0.00/1.60, 5.54/1.60, -5.54/-1.60, 0.00/-1.60, 5.54/-1.60, -2.77/-3.20, 2.77/-3.20} {
+		\begin{scope}[shift={({\x*\l},{\y*\l})}]
+			\qubitat{0}{purple}{purple}
+		\end{scope}
+	}
+	
+\end{tikzpicture}}
+
+\newcommand{\Lego}{%
+\begin{tikzpicture}[
+    % orthografische projectie: azimut -30, elevatie 30 graden
+    x={(0.866cm,-0.25cm)}, y={(0.5cm,0.433cm)}, z={(0cm,0.866cm)},
+    line join=round, line width=0.4pt]
+ 
+  % afmetingen in eenheden van de nopafstand (2x4 blokje)
+  \def\s{.5}
+  \def\lengte{4*\s}
+  \def\breedte{2*\s}
+  \def\hoogte{1.2*\s}
+  \def\straal{0.3*\s}   % straal van een nop
+  \def\nop{0.2*\s}      % hoogte van een nop
+ 
+  % zijvlakken
+  \begin{scope}[draw=purple!40!black]
+    \filldraw[fill=purple!87!black] (0,0,0) -- (\lengte,0,0)
+      -- (\lengte,0,\hoogte) -- (0,0,\hoogte) -- cycle;
+    \filldraw[fill=purple!75!black] (\lengte,0,0) -- (\lengte,\breedte,0)
+      -- (\lengte,\breedte,\hoogte) -- (\lengte,0,\hoogte) -- cycle;
+    \filldraw[fill=purple] (0,0,\hoogte) -- (\lengte,0,\hoogte)
+      -- (\lengte,\breedte,\hoogte) -- (0,\breedte,\hoogte) -- cycle;
+  \end{scope}
+ 
+  % noppen, van achter naar voor getekend
+  \foreach \j in {1,0}{
+    \foreach \i in {0,...,3}{
+      \begin{scope}[shift={(\i*\s+0.5*\s,\j*\s+0.5*\s,\hoogte)}, x=1cm, y=1cm,
+          draw=purple!40!black]
+        \shadedraw[left color=purple!90!black, right color=purple!60!black]
+          (-\straal,0)
+          arc[start angle=180, end angle=360, x radius=\straal, y radius=0.5*\straal]
+          -- (\straal,0,\nop)
+          arc[start angle=0, end angle=-180, x radius=\straal, y radius=0.5*\straal]
+          -- cycle;
+        \filldraw[fill=purple] (0,0,\nop)
+          ellipse[x radius=\straal, y radius=0.5*\straal];
+      \end{scope}
+    }
+  }
+\end{tikzpicture}%
+}
+\newcommand\EntanglementAxis{%
+\begin{tikzpicture}[
+	baseline={(current bounding box.center)}
+	]
+	
+	\def\l{.19}
+	\def\d{11}      % distance between the stations
+	\def\g{3}       % extra room around Bc
+	\def\a{3}       % lattice spacing
+	\def\y{6}       % height of the middle row above the axis
+	% per station: direction of the magnets (-1 = entangled, purple) and grey level of the bonds
+	\def\stations{{90,-1,-1,-1,-1,180}}
+	\def\greys{{0,35,85,85,35,0}}
+	
+	\foreach \k in {0,...,5} {
+		\pgfmathtruncatemacro\o{\stations[\k]}
+		\pgfmathtruncatemacro\w{\greys[\k]}
+		\pgfmathsetmacro\x{(\k+.5)*\d + (\k>2)*\g}
+		\begin{scope}[shift={({\x*\l},{\y*\l})}]
+			% bonds of the square lattice, also to the magnets outside the patch (cut off)
+			\ifnum\w>0
+				\begin{scope}
+				\clip ({-(\a+1.4)*\l},{-(\a+1.6)*\l}) rectangle ({(\a+1.4)*\l},{(\a+1.6)*\l});
+				\foreach \i in {-1,0,1} {
+					\foreach \j in {-2,-1,0,1} {
+						\draw[obj1, wiggly, draw=black!\w] ({(\j*\a+.45)*\l},{\i*\a*\l}) -- ({((\j+1)*\a-.45)*\l},{\i*\a*\l});
+						\draw[obj1, wiggly, draw=black!\w] ({\i*\a*\l},{(\j*\a+1)*\l}) -- ({\i*\a*\l},{((\j+1)*\a-1)*\l});
+					}
+				}
+				\end{scope}
+			\fi
+			% magnets
+			\foreach \i in {-1,0,1} {
+				\foreach \j in {-1,0,1} {
+					\begin{scope}[shift={({\i*\a*\l},{\j*\a*\l})}]
+						\ifnum\o<0
+							\qubitat{0}{purple}{purple}
+						\else
+							\begin{scope}[rotate=\o-90]
+								\qubitat{0}{red}{UGentBlue}
+							\end{scope}
+						\fi
+					\end{scope}
+				}
+			}
+		\end{scope}
+	}
+	
+    % Field axis, from 0 to infinity, with the critical point
+	\draw[obj1, -{Latex}] (0,0) -- ({(6*\d+\g)*\l},0) node[right] {$B$};
+	\draw[obj1] ({.5*\d*\l},{-.5*\l}) -- ({.5*\d*\l},{.5*\l}) node[below=4pt] {$0$};
+	\draw[obj1] ({(5.5*\d+\g)*\l},{-.5*\l}) -- ({(5.5*\d+\g)*\l},{.5*\l}) node[below=4pt] {$\infty$};
+	\draw[obj1] ({(3*\d+\g/2)*\l},{-.5*\l}) -- ({(3*\d+\g/2)*\l},{.5*\l}) node[below=4pt] {$B_c$};
+	
+\end{tikzpicture}}
+\newcommand{\PEPS}[1]{%
+\begin{tikzpicture}[
+	x={(1,0)}, z={(.47,.65)},
+	baseline={([yshift=-1ex]current bounding box.center)}
+	]
+	
+	\def\l{.75}    % length of a bond
+	\def\c{cos(30)}
+	\def\s{sin(30)}
+	\def\h{.45}    % length of a physical leg
+	\def\v{#1}
+	
+	% Fixed bounding box, so that all versions have the same size
+	\path ({-3.3*\l},{-2.3*\l}) rectangle ({3.3*\l},{2.5*\l});
+	
+	% MPO (version 2)
+	\ifnum\v>1
+		\draw[obj2, rounded corners={.35*\l*1cm}] ({(-2*\c)*\l},{(-1-\s)*\l}) -- ({(2*\c)*\l},{(-1-\s)*\l}) -- ({(3*\c)*\l},0) -- ({(2*\c)*\l},{(1+\s)*\l}) -- ({(-2*\c)*\l},{(1+\s)*\l}) -- ({(-3*\c)*\l},0) -- cycle;
+	\fi
+	
+	% Bonds between the tensors, and legs to the rest of the network
+	\foreach \xa/\ya/\xb/\yb in {0/\s/-\c/1, 0/\s/0/-\s, 0/\s/\c/1, -\c/1/-2*\c/\s, -2*\c/\s/-2*\c/-\s, -2*\c/-\s/-\c/-1, -\c/-1/0/-\s, 0/-\s/\c/-1, 2*\c/\s/\c/1, 2*\c/\s/2*\c/-\s, \c/-1/2*\c/-\s,
+		-\c/1/-\c/2, -2*\c/\s/-3*\c/1, -2*\c/-\s/-3*\c/-1, -\c/-1/-\c/-2, 2*\c/\s/3*\c/1, \c/1/\c/2, \c/-1/\c/-2, 2*\c/-\s/3*\c/-1} {
+		\draw[obj1, wiggly] ({(\xa)*\l},{(\ya)*\l}) -- ({(\xb)*\l},{(\yb)*\l});
+	}
+	
+	% MPO tensors on the legs (versions 1 and 2)
+	\ifnum\v>0
+		\foreach \xa/\ya in {-\c/1+\s, -2.5*\c/1.5*\s, -2.5*\c/-1.5*\s, -\c/-1-\s, 2.5*\c/1.5*\s, \c/1+\s, \c/-1-\s, 2.5*\c/-1.5*\s} {
+			\node[mpotensor] at ({(\xa)*\l},{(\ya)*\l}) {};
+		}
+	\fi
+	
+	% Tensors with their physical legs
+	\foreach \xa/\ya in {-\c/1, \c/1, -2*\c/\s, 0/\s, 2*\c/\s, -2*\c/-\s, 0/-\s, 2*\c/-\s, -\c/-1, \c/-1} {
+		\draw[obj1] ({(\xa)*\l},{(\ya)*\l},0) --+ (0,0,\h);
+		\node[mpstensor] at ({(\xa)*\l},{(\ya)*\l}) {};
+	}
+	
+\end{tikzpicture}
+}

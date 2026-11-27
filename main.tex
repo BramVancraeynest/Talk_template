@@ -1,0 +1,27 @@
+\expandafter\gdef\csname ver@amssymb.sty\endcsname{9999/12/31}
+\expandafter\gdef\csname ver@amsfonts.sty\endcsname{9999/12/31}
+
+\documentclass[11pt, aspectratio=169, xcolor=dvipsnames]{beamer}
+
+\input{preamb}
+
+\global\expandafter\let\csname ver@amssymb.sty\endcsname\relax
+\global\expandafter\let\csname ver@amsfonts.sty\endcsname\relax
+
+\title{Title}
+\subtitle{Subtitle}
+\author{\textbf{Bram Vancraeynest-De Cuiper}}
+\institute{Ghent University}
+\date{1 December 2026 -- 12:00}
+\titlegraphic{%
+\begin{tikzpicture}[remember picture, overlay]
+	\node[anchor=south, inner sep=0pt, xshift=.2cm, yshift=.9cm]
+      at (current page.south)
+		{\includegraphics[height=1.2cm, viewport=20.98 21.10 75.94 68.89, clip]{figs/UGent_En}};;
+\end{tikzpicture}}
+
+\begin{document}
+
+\frame[noframenumbering, plain]{\titlepage}
+
+\end{document}
